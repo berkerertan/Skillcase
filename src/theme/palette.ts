@@ -1,0 +1,17 @@
+export const palette = {
+  canvas: "#fff9f2",
+  surface: "#fff3e4",
+  surfaceRaised: "#fffdf9",
+  line: "#efd7bb",
+  heroBorder: "#f0c898",
+  heroStart: "#ffe4c3",
+  heroEnd: "#ffbf80",
+  heroTag: "#fff1df",
+  accent: "#f59e0b",
+  accentDeep: "#b45309",
+  badge: "#ffe7c4",
+  ink: "#1f2937",
+  inkSoft: "#374151",
+  muted: "#6b7280",
+  success: "#3f7d58",
+} as const;
