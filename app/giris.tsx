@@ -4,12 +4,13 @@ import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { PrimaryButton } from "../src/components/primary-button";
+import { getBackendLabel } from "../src/lib/backend";
 import { useAppSession } from "../src/store/app-session";
 import { palette } from "../src/theme/palette";
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { login, continueAsDeveloper, continueAsAdmin, appSettings } = useAppSession();
+  const { login, continueAsDeveloper, continueAsAdmin, appSettings, backendMode } = useAppSession();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -50,6 +51,10 @@ export default function LoginScreen() {
 
         <View style={styles.statusBand}>
           <View style={styles.statusChip}>
+            <Text style={styles.statusLabel}>Backend</Text>
+            <Text style={styles.statusValue}>{getBackendLabel(backendMode)}</Text>
+          </View>
+          <View style={styles.statusChip}>
             <Text style={styles.statusLabel}>Kayıt durumu</Text>
             <Text style={styles.statusValue}>{appSettings.registrationOpen ? "Açık" : "Kapalı"}</Text>
           </View>
@@ -84,11 +89,11 @@ export default function LoginScreen() {
           <PrimaryButton label="Hesap oluştur" secondary onPress={() => router.push("/kayit")} />
         </View>
 
-        <View style={styles.adminInfo}>
-          <Text style={styles.adminInfoTitle}>Hızlı test erişimi</Text>
-          <Text style={styles.adminInfoText}>
-            Aynı ekrandan admin panelini açabilirsin. Test için eklenen bu giriş, kullanıcı akışından ayrı bir kontrol
-            yüzü sunar.
+        <View style={styles.infoCard}>
+          <Text style={styles.infoTitle}>Backend davranışı</Text>
+          <Text style={styles.infoText}>
+            Supabase anahtarları tanımlıysa gerçek auth devreye girer. Tanımlı değilse uygulama
+            yerel geliştirme modunda çalışmaya devam eder.
           </Text>
         </View>
       </ScrollView>
@@ -110,11 +115,9 @@ const styles = StyleSheet.create({
   title: { color: palette.ink, fontSize: 32, lineHeight: 38, fontWeight: "800" },
   subtitle: { color: palette.muted, fontSize: 15, lineHeight: 22 },
   statusBand: {
-    flexDirection: "row",
     gap: 12,
   },
   statusChip: {
-    flex: 1,
     borderRadius: 18,
     backgroundColor: palette.surface,
     padding: 14,
@@ -149,19 +152,19 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   error: { color: "#b91c1c", fontSize: 13, lineHeight: 19, fontWeight: "700" },
-  adminInfo: {
+  infoCard: {
     borderRadius: 22,
     backgroundColor: palette.badge,
     padding: 18,
     gap: 8,
   },
-  adminInfoTitle: {
+  infoTitle: {
     color: palette.accentDeep,
     fontSize: 13,
     fontWeight: "800",
     textTransform: "uppercase",
   },
-  adminInfoText: {
+  infoText: {
     color: palette.inkSoft,
     fontSize: 14,
     lineHeight: 20,

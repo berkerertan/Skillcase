@@ -4,12 +4,13 @@ import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { PrimaryButton } from "../src/components/primary-button";
+import { getBackendLabel } from "../src/lib/backend";
 import { useAppSession } from "../src/store/app-session";
 import { palette } from "../src/theme/palette";
 
 export default function RegisterScreen() {
   const router = useRouter();
-  const { register, continueAsDeveloper, appSettings } = useAppSession();
+  const { register, continueAsDeveloper, appSettings, backendMode } = useAppSession();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -39,13 +40,18 @@ export default function RegisterScreen() {
           <Text style={styles.eyebrow}>Skillcase</Text>
           <Text style={styles.title}>Yeni profil oluştur</Text>
           <Text style={styles.subtitle}>
-            Oluşturduğun hesapla oturum raporlarını ve ilerleme geçmişini cihazda kalıcı şekilde tutacağız.
+            Oluşturduğun hesapla oturum raporlarını ve ilerleme geçmişini kalıcı hale getireceğiz.
           </Text>
         </View>
 
         <View style={styles.stateCard}>
-          <Text style={styles.stateLabel}>Kayıt durumu</Text>
-          <Text style={styles.stateValue}>{appSettings.registrationOpen ? "Yeni kullanıcı kabul ediliyor" : "Yeni kullanıcı kaydı kapalı"}</Text>
+          <Text style={styles.stateLabel}>Backend</Text>
+          <Text style={styles.stateValue}>{getBackendLabel(backendMode)}</Text>
+          <Text style={styles.stateSubtext}>
+            {appSettings.registrationOpen
+              ? "Yeni kullanıcı kabul ediliyor."
+              : "Yeni kullanıcı kaydı şu anda kapalı."}
+          </Text>
         </View>
 
         <View style={styles.form}>
@@ -109,6 +115,11 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
   },
   stateValue: {
+    color: palette.ink,
+    fontSize: 18,
+    fontWeight: "800",
+  },
+  stateSubtext: {
     color: palette.inkSoft,
     fontSize: 14,
     lineHeight: 20,

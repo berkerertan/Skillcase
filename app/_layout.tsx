@@ -3,16 +3,22 @@ import { StatusBar } from "expo-status-bar";
 import { Text, View } from "react-native";
 
 import { AppSessionProvider, useAppSession } from "../src/store/app-session";
+import { ContentCatalogProvider, useContentCatalog } from "../src/store/content-store";
 import { palette } from "../src/theme/palette";
 
 function AppGuard() {
   const { loading, currentUser } = useAppSession();
+  const { loading: contentLoading } = useContentCatalog();
   const segments = useSegments();
   const rootSegment = segments[0];
   const isPublic = rootSegment === "giris" || rootSegment === "kayit";
-  const isAdminRoute = rootSegment === "admin";
+  const isAdminRoute =
+    rootSegment === "admin" ||
+    rootSegment === "admin-vakalar" ||
+    rootSegment === "admin-vaka" ||
+    rootSegment === "admin-vaka-editor";
 
-  if (loading) {
+  if (loading || contentLoading) {
     return (
       <View
         style={{
@@ -23,8 +29,12 @@ function AppGuard() {
           gap: 10,
         }}
       >
-        <Text style={{ color: palette.accentDeep, fontSize: 14, fontWeight: "800" }}>Skillcase hazırlanıyor</Text>
-        <Text style={{ color: palette.muted, fontSize: 14 }}>Oturum ve uygulama ayarları yükleniyor.</Text>
+        <Text style={{ color: palette.accentDeep, fontSize: 14, fontWeight: "800" }}>
+          Skillcase hazırlanıyor
+        </Text>
+        <Text style={{ color: palette.muted, fontSize: 14 }}>
+          Oturum, uygulama ayarları ve vaka kataloğu yükleniyor.
+        </Text>
       </View>
     );
   }
@@ -64,7 +74,9 @@ function AppGuard() {
 export default function RootLayout() {
   return (
     <AppSessionProvider>
-      <AppGuard />
+      <ContentCatalogProvider>
+        <AppGuard />
+      </ContentCatalogProvider>
     </AppSessionProvider>
   );
 }

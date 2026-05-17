@@ -2,6 +2,14 @@ import { FeaturedCase } from "../data/mock";
 
 type AnswerMap = Record<string, string>;
 
+export type AttemptStepScore = {
+  stepId: string;
+  stepType: "choice" | "open";
+  selectedOptionId?: string | null;
+  freeText?: string | null;
+  scoreDelta: number;
+};
+
 export type SessionReport = {
   totalScore: number;
   maxScore: number;
@@ -9,6 +17,8 @@ export type SessionReport = {
   summaryTone: string;
   strengths: string[];
   improvements: string[];
+  criticalMisses: string[];
+  nextFocus: string;
   competencyScores: Array<{
     label: string;
     score: number;
@@ -39,6 +49,30 @@ function scoreOpenAnswer(answer: string) {
   }
 
   return 1;
+}
+
+export function buildAttemptSteps(item: FeaturedCase, answers: AnswerMap): AttemptStepScore[] {
+  return item.sessionSteps.map((step) => {
+    if (step.type === "choice") {
+      const selected = step.options?.find((option) => option.label === answers[step.id]);
+      return {
+        stepId: step.id,
+        stepType: "choice" as const,
+        selectedOptionId: selected?.id ?? null,
+        freeText: null,
+        scoreDelta: selected?.score ?? 0,
+      };
+    }
+
+    const freeText = answers[step.id] ?? "";
+    return {
+      stepId: step.id,
+      stepType: "open" as const,
+      selectedOptionId: null,
+      freeText,
+      scoreDelta: scoreOpenAnswer(freeText),
+    };
+  });
 }
 
 export function buildSessionReport(item: FeaturedCase, answers: AnswerMap): SessionReport {
@@ -91,6 +125,30 @@ export function buildSessionReport(item: FeaturedCase, answers: AnswerMap): Sess
           "Açık yanıt bölümlerinde risk, zamanlama ve sonraki adım yapısını daha net kurmalısın.",
         ];
 
+  const weakestCompetency = competencyScores
+    .slice()
+    .sort((a, b) => a.score / a.maxScore - b.score / b.maxScore)[0];
+
+  const criticalMisses =
+    percentage >= 80
+      ? [
+          "Temel çerçeve güçlü olsa da ikinci derece sonuçları daha erken adlandırmak performansı derinleştirir.",
+          "Kararının etkisini bir sonraki paydaş üzerine nasıl yansıtacağını daha görünür kurabilirsin.",
+        ]
+      : percentage >= 60
+        ? [
+            "İlk karar mantığı kuruluyor ancak riskin neden şimdi kritikleştiği daha erken söylenmeli.",
+            "Bazı yanıtlar savunulabilir olsa da öncelik sırası yeterince keskin görünmüyor.",
+          ]
+        : [
+            "Kararlarının gerekçesi ile sahadaki risk düzeyi arasında daha net bir bağ kurulması gerekiyor.",
+            "Belirsizlik anlarında veri, zaman ve paydaş etkisini aynı çerçevede toplamakta zorlanmış görünüyorsun.",
+          ];
+
+  const nextFocus = weakestCompetency?.label
+    ? `${weakestCompetency.label} başlığında daha keskin tekrar önerilir. Bir sonraki vakada özellikle bu boyutu erken görünür kılmaya odaklan.`
+    : "Bir sonraki vakada karar gerekçesi, zaman baskısı ve paydaş etkisini aynı çerçevede kurmaya odaklan.";
+
   const summaryTone =
     percentage >= 85 ? "Çok güçlü performans" : percentage >= 65 ? "Sağlam başlangıç" : "Gelişim alanı belirgin";
 
@@ -101,6 +159,8 @@ export function buildSessionReport(item: FeaturedCase, answers: AnswerMap): Sess
     summaryTone,
     strengths,
     improvements,
+    criticalMisses,
+    nextFocus,
     competencyScores,
   };
 }

@@ -7,10 +7,12 @@ import { BackButton } from "../src/components/back-button";
 import { PrimaryButton } from "../src/components/primary-button";
 import { ProfessionCard } from "../src/components/profession-card";
 import { professions } from "../src/data/mock";
+import { useContentCatalog } from "../src/store/content-store";
 import { palette } from "../src/theme/palette";
 
 export default function ProfessionSelectionScreen() {
   const router = useRouter();
+  const { scenarios } = useContentCatalog();
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -44,6 +46,7 @@ export default function ProfessionSelectionScreen() {
             <ProfessionCard
               key={profession.slug}
               profession={profession}
+              caseCount={scenarios.filter((item) => item.professionSlug === profession.slug).length}
               onPress={() => router.push({ pathname: "/alan/[slug]", params: { slug: profession.slug } })}
             />
           ))}

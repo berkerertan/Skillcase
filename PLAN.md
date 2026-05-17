@@ -65,7 +65,10 @@ The architecture should support all of these from the start. The MVP can launch 
 - Use PostgreSQL for relational data.
 - Use Supabase Auth for account management.
 - Use Supabase Storage for images, actor avatars, profession assets, and optional case attachments.
-- Use Supabase Edge Functions or a separate API layer for AI calls.
+- Use Supabase Edge Functions for AI calls and secure server-side logic.
+- Avoid opening a separate monolithic backend service in the MVP unless operational complexity forces it later.
+- Keep deployment simple: one Supabase project should cover auth, database, storage, and first backend functions.
+- If a heavier API layer is needed later, add it only for queue-heavy AI workflows, enterprise rules, or long-running jobs.
 
 ### AI Service
 - Mobile app must call our backend/API, not an AI provider directly.
@@ -119,12 +122,25 @@ Scenario records should separate metadata from versioned scenario content. User 
 ## Scenario Content Standards
 - Every case must sound like it belongs to a real professional environment, not a simplified teaching toy.
 - Vocabulary must match the profession. Use domain-specific language, realistic stakeholder framing, and credible operational detail.
+- The opening case problem should usually be written as a dense 8-10 sentence narrative or equivalent structured block that explains:
+  - what is happening
+  - why it started
+  - why it is now critical
+  - how it is progressing
+  - which stakeholders are affected
+  - what hidden risk or ambiguity is present
 - Cases must challenge judgment, prioritization, communication, and tradeoff management at the same time.
 - The user should feel cognitive pressure: incomplete information, timing pressure, conflicting incentives, and second-order consequences.
 - Cases should not feel shallow or obvious. At least one layer of ambiguity, hidden risk, or non-obvious stakeholder tension should exist.
 - Some scenarios should contain a controlled "reverse angle" moment where the seemingly correct path creates a new complication.
 - Open-response prompts must invite structured professional reasoning, not generic motivational language.
 - Choice options must avoid cartoonishly right or wrong wording. Even weaker options should sound superficially plausible.
+- Core case interaction pattern:
+  - present the opening case problem
+  - ask a 4-5 option decision question
+  - show the consequence of the selected option
+  - evolve the next question based on that consequence
+  - repeat with a mix of choice and open-response questions depending on difficulty
 - Final coaching should reflect expert-level expectations and explain why a stronger path is stronger.
 - New case content should be reviewed against this standard before being accepted into the library.
 
@@ -267,6 +283,43 @@ Excluded from first build:
 - certificates
 - advanced subscription mechanics
 - fully AI-generated scenarios without editorial review
+
+## Oncelikli Backlog
+### Dilim 1
+- Gercek auth hazirligi: Supabase istemcisi, env yapisi, hibrit local fallback
+- Oturum gecmisi yapisi ve backend senkronuna hazir save flow
+- Ogrenme yolu ekrani ve performansa gore rota onerisi
+- Vaka kutuphanesinde favori, tamamlanan ve onerilen filtreleri
+- Haftalik hedef ve pratik ritmini gosterir panel kartlari
+
+### Dilim 2
+- Supabase project baglantisi ve `scenario_attempts` / `attempt_steps` tablolarina gercek yazma
+- `profiles` tablosundan kullanici bilgisi cekme
+- Mock vaka verilerini `scenarios` + `scenario_versions` + `published_scenarios` view yapisina tasima
+- Her uzmanlik alani icin temel, orta ve ileri seviye vaka rotalari
+- Vaka detay ekraninda favori, tekrar oynama ve benzer vaka aksiyonlarini guclendirme
+
+### Dilim 3
+- Edge Function uzerinden YZ destekli debrief servisi
+- Acik metin yanitlar icin backend destekli analiz
+- Yetkinlik bazli daha zengin gelisim panosu
+- Kurumlar icin icerik paketleme mantigi
+- Gelismis admin paneli ve vaka yonetimi
+
+### Dilim 4
+- Admin editoryel is akisi: taslak, yayina hazir, yerelde yayinlandi, canli durumlari
+- Mobil icinden vaka editoru, denetim skoru ve yayin geri bildirimleri
+- Supabase admin rolune bagli vaka yayinlama yetkisi
+- Katalog filtreleri, durum sayaclari ve icerik kalite kontrol adimlari
+
+## Mevcut Backend Durumu
+- `profiles` tablosu kullanici tercihleri, haftalik hedef ve favori vakalari tutar.
+- `scenarios` tablosu yalnizca stabil metadata tutar.
+- `scenario_versions` tablosu her vakanin JSON icerigini ve yayin durumunu tutar.
+- `current_version_id`, canli katalogda gorunen versiyonu isaret eder.
+- `published_scenarios` view, mobil uygulamanin okudugu yayina hazir katalog katmanidir.
+- `scenario_attempts` tablosu tamamlanan oturumlarin ozet skorunu ve YZ debrief bilgisini saklar.
+- `attempt_steps` tablosu secim ve acik yanit adimlarini oturum bazinda saklar.
 
 ## Isimlendirme
 Urun adi: Skillcase.

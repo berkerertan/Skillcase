@@ -6,10 +6,11 @@ import { palette } from "../theme/palette";
 
 type ProfessionCardProps = {
   profession: Profession;
+  caseCount?: number;
   onPress?: () => void;
 };
 
-export function ProfessionCard({ profession, onPress }: ProfessionCardProps) {
+export function ProfessionCard({ profession, caseCount, onPress }: ProfessionCardProps) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}>
       <View style={styles.header}>
@@ -17,7 +18,7 @@ export function ProfessionCard({ profession, onPress }: ProfessionCardProps) {
           <Feather name="briefcase" size={18} color={palette.accentDeep} />
         </View>
         <View style={styles.badge}>
-          <Text style={styles.badgeText}>{profession.cases} vaka</Text>
+          <Text style={styles.badgeText}>{caseCount ?? profession.cases} vaka</Text>
         </View>
       </View>
 

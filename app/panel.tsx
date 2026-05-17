@@ -8,14 +8,43 @@ import { CaseCard } from "../src/components/case-card";
 import { MetricTile } from "../src/components/metric-tile";
 import { PrimaryButton } from "../src/components/primary-button";
 import { ProfessionCard } from "../src/components/profession-card";
-import { featuredCases, professions } from "../src/data/mock";
+import { professions } from "../src/data/mock";
 import { useAppSession } from "../src/store/app-session";
+import { useContentCatalog } from "../src/store/content-store";
 import { palette } from "../src/theme/palette";
+
+function getWeekStart(date: Date) {
+  const nextDate = new Date(date);
+  const day = nextDate.getDay();
+  const diff = day === 0 ? -6 : 1 - day;
+  nextDate.setDate(nextDate.getDate() + diff);
+  nextDate.setHours(0, 0, 0, 0);
+  return nextDate;
+}
 
 export default function DashboardScreen() {
   const router = useRouter();
-  const { currentUser } = useAppSession();
-  const spotlightCases = featuredCases.slice(0, 3);
+  const { currentUser, setWeeklyGoal, toggleFavoriteCase } = useAppSession();
+  const { scenarios, tracks, getCaseBySlug, getRecommendedCase, getRecommendedTrackForHistory } =
+    useContentCatalog();
+  const userHistory = Array.isArray(currentUser?.history) ? currentUser.history : [];
+
+  const attemptedSlugs = userHistory.map((item) => item.caseSlug);
+  const recommendedCase = getRecommendedCase(attemptedSlugs);
+  const recommendedTrack = getRecommendedTrackForHistory(userHistory, attemptedSlugs);
+  const lastSession = userHistory[0];
+  const spotlightCases = scenarios.slice(0, 3);
+  const favoriteCases = (currentUser?.favoriteCaseSlugs ?? [])
+    .map((slug) => getCaseBySlug(slug))
+    .filter((item): item is NonNullable<typeof item> => Boolean(item))
+    .slice(0, 2);
+
+  const weekStart = getWeekStart(new Date());
+  const weeklyCompleted = userHistory.filter((item) => new Date(item.completedAt) >= weekStart).length;
+  const weeklyGoal = currentUser?.weeklyGoal ?? 4;
+  const weeklyProgress = Math.min(100, Math.round((weeklyCompleted / weeklyGoal) * 100));
+  const nextGoal = Math.min(12, weeklyGoal + 1);
+  const previousGoal = Math.max(1, weeklyGoal - 1);
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -25,74 +54,205 @@ export default function DashboardScreen() {
             <Text style={styles.eyebrow}>Skillcase</Text>
             <Text style={styles.greeting}>
               {currentUser
-                ? `${currentUser.fullName.split(" ")[0]} için yeni vaka akışı hazır.`
+                ? `${currentUser.fullName.split(" ")[0]} için yeni pratik akışı hazır.`
                 : "Profesyoneller için geliştirilmiş karar pratiği."}
             </Text>
           </View>
-          <Pressable onPress={() => router.push("/profil")} style={({ pressed }) => [styles.avatarBadge, pressed && styles.avatarPressed]}>
+
+          <Pressable
+            onPress={() => router.push("/profil")}
+            style={({ pressed }) => [styles.avatarBadge, pressed && styles.avatarPressed]}
+          >
             <Feather name="user" size={18} color={palette.ink} />
           </Pressable>
         </View>
 
-        <LinearGradient colors={[palette.heroStart, palette.heroEnd]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+        <LinearGradient
+          colors={[palette.heroStart, palette.heroEnd]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.hero}
+        >
           <View style={styles.heroCopy}>
-            <Text style={styles.heroLabel}>İçerik odaklı sürüm</Text>
-            <Text style={styles.heroTitle}>Kütüphane, senaryo çeşitliliği ve karar kalitesi büyüyor.</Text>
+            <Text style={styles.heroLabel}>Günün pratiği</Text>
+            <Text style={styles.heroTitle}>Her açılışta seni bir sonraki anlamlı vakaya taşı.</Text>
             <Text style={styles.heroDescription}>
-              Skillcase artık sadece tekil örnek ekranlardan oluşmuyor. Farklı uzmanlıklarda filtrelenebilir vaka
-              akışı, sürpriz kırılımlar ve yetkinlik bazlı içerik katmanı ile gelişiyor.
+              Ana panel artık yalnızca vaka göstermiyor. Günlük öneri, öğrenme hattı, haftalık hedef
+              ve tekrar pratiği aynı akışta buluşuyor.
             </Text>
           </View>
 
           <View style={styles.heroPanel}>
             <View style={styles.heroPanelHeader}>
-              <Text style={styles.heroPanelTitle}>Bu turda öne çıkanlar</Text>
+              <Text style={styles.heroPanelTitle}>Bugünkü öneri</Text>
               <View style={styles.liveTag}>
                 <View style={styles.liveDot} />
-                <Text style={styles.liveText}>güncel</Text>
+                <Text style={styles.liveText}>hazır</Text>
               </View>
             </View>
 
-            <View style={styles.heroPanelRow}>
-              <MaterialCommunityIcons name="book-open-page-variant-outline" size={18} color={palette.accentDeep} />
-              <Text style={styles.heroPanelText}>Filtrelenebilir vaka kütüphanesi</Text>
-            </View>
-            <View style={styles.heroPanelRow}>
-              <MaterialCommunityIcons name="shape-outline" size={18} color={palette.accentDeep} />
-              <Text style={styles.heroPanelText}>Alan, zorluk ve format bazlı içerik ayrışması</Text>
-            </View>
-            <View style={styles.heroPanelRow}>
-              <MaterialCommunityIcons name="flash-outline" size={18} color={palette.accentDeep} />
-              <Text style={styles.heroPanelText}>Daha fazla sürpriz kırılım ve adım yapısı</Text>
+            <Text style={styles.recommendedProfession}>{recommendedCase.profession}</Text>
+            <Text style={styles.recommendedTitle}>{recommendedCase.title}</Text>
+            <Text style={styles.recommendedText}>{recommendedCase.summary}</Text>
+
+            <View style={styles.heroPanelMeta}>
+              <Text style={styles.heroPanelMetaText}>{recommendedCase.duration}</Text>
+              <Text style={styles.heroPanelMetaText}>{recommendedCase.difficulty}</Text>
+              <Text style={styles.heroPanelMetaText}>{recommendedCase.format}</Text>
             </View>
           </View>
         </LinearGradient>
 
         <View style={styles.actionRow}>
-          <PrimaryButton label="Vaka kütüphanesi" onPress={() => router.push("/kutuphane")} style={styles.actionButton} />
-          <PrimaryButton label="Uzmanlık seç" secondary onPress={() => router.push("/uzmanlik")} style={styles.actionButton} />
+          <PrimaryButton
+            label="Bugünkü vakayı başlat"
+            onPress={() => router.push({ pathname: "/vaka/[slug]", params: { slug: recommendedCase.slug } })}
+            style={styles.actionButton}
+          />
+          <PrimaryButton
+            label="Vaka kütüphanesi"
+            secondary
+            onPress={() => router.push("/kutuphane")}
+            style={styles.actionButton}
+          />
         </View>
 
         <View style={styles.metricsRow}>
           <MetricTile label="Aktif alan" value="5" helper="tek ortak motor" />
-          <MetricTile label="Hazır vaka" value={`${featuredCases.length}`} helper="ilk içerik paketi" />
-          <MetricTile label="Oturum tipi" value="2" helper="seçim + açık yanıt" />
+          <MetricTile label="Hazır vaka" value={`${scenarios.length}`} helper="katalogda canlı" />
+          <MetricTile label="Öğrenme rotası" value={`${tracks.length}`} helper="metadata temelli" />
+        </View>
+
+        <View style={styles.goalCard}>
+          <View style={styles.goalHeader}>
+            <View>
+              <Text style={styles.goalLabel}>Haftalık hedef</Text>
+              <Text style={styles.goalTitle}>
+                {weeklyCompleted} / {weeklyGoal} oturum
+              </Text>
+            </View>
+
+            <View style={styles.goalActions}>
+              <Pressable
+                onPress={() => setWeeklyGoal(previousGoal)}
+                style={({ pressed }) => [styles.goalStepButton, pressed && styles.goalStepPressed]}
+              >
+                <Feather name="minus" size={16} color={palette.accentDeep} />
+              </Pressable>
+              <Pressable
+                onPress={() => setWeeklyGoal(nextGoal)}
+                style={({ pressed }) => [styles.goalStepButton, pressed && styles.goalStepPressed]}
+              >
+                <Feather name="plus" size={16} color={palette.accentDeep} />
+              </Pressable>
+            </View>
+          </View>
+
+          <Text style={styles.goalText}>
+            Kullanıcıyı tekil kullanım yerine ritmik pratiğe taşımak için haftalık hedef görünür tutulur.
+          </Text>
+
+          <View style={styles.progressTrack}>
+            <View style={[styles.progressFill, { width: `${weeklyProgress}%` }]} />
+          </View>
+        </View>
+
+        <Pressable
+          onPress={() => router.push("/ogrenme-yolu")}
+          style={({ pressed }) => [styles.trackBanner, pressed && styles.trackBannerPressed]}
+        >
+          <View style={styles.trackBannerCopy}>
+            <Text style={styles.trackBannerLabel}>Öğrenme yolu</Text>
+            <Text style={styles.trackBannerTitle}>{recommendedTrack.title}</Text>
+            <Text style={styles.trackBannerText}>
+              {recommendedTrack.focus} odaklı bu rota, geçmiş performansa göre seni sıradaki mantıklı
+              seviyeye taşır.
+            </Text>
+          </View>
+          <Feather name="arrow-right" size={18} color={palette.accentDeep} />
+        </Pressable>
+
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Bugünkü brifing</Text>
+          <Text style={styles.sectionHint}>
+            Son oturumdan çıkan ihtiyacı ve yeni vaka önerisini aynı kısa özet içinde topluyoruz.
+          </Text>
+        </View>
+
+        <View style={styles.briefingCard}>
+          <View style={styles.briefingRow}>
+            <MaterialCommunityIcons name="radar" size={18} color={palette.accentDeep} />
+            <Text style={styles.briefingTitle}>Bir sonraki odak alanı</Text>
+          </View>
+          <Text style={styles.briefingText}>
+            {lastSession
+              ? `${lastSession.summaryTone} sonrasında tekrar için ${
+                  lastSession.competencyScores.slice().sort((a, b) => a.score - b.score)[0]?.label ??
+                  "karar netliği"
+                } boyutunu güçlendiren bir vaka öne çıkıyor.`
+              : "Henüz kayıtlı oturum yok. Başlangıç için karar baskısı ile iletişim dengesini aynı anda ölçen bir vaka öne çıkarılıyor."}
+          </Text>
+          <View style={styles.briefingDivider} />
+          <Text style={styles.briefingRecommendation}>
+            Önerilen sıra: {recommendedCase.profession} · {recommendedCase.title}
+          </Text>
         </View>
 
         <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Favori tekrar alanı</Text>
+          <Text style={styles.sectionHint}>
+            Kullanıcının geri dönmek istediği vakaları ayrı kısa bir liste olarak tutuyoruz.
+          </Text>
+        </View>
+
+        {favoriteCases.length > 0 ? (
+          <View style={styles.caseStack}>
+            {favoriteCases.map((item) => (
+              <CaseCard
+                key={item.id}
+                item={item}
+                isFavorite
+                isCompleted={attemptedSlugs.includes(item.slug)}
+                onToggleFavorite={() => toggleFavoriteCase(item.slug)}
+                onPress={() => router.push({ pathname: "/vaka/[slug]", params: { slug: item.slug } })}
+              />
+            ))}
+          </View>
+        ) : (
+          <View style={styles.emptyCard}>
+            <Text style={styles.emptyTitle}>Henüz favori vaka yok</Text>
+            <Text style={styles.emptyText}>
+              Kütüphanede yıldız verdiğin vakalar burada görünür. Bu alan tekrar pratiğinin ana giriş
+              noktalarından biri olacak.
+            </Text>
+          </View>
+        )}
+
+        <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Bugünün öne çıkan vakaları</Text>
-          <Text style={styles.sectionHint}>Kütüphaneden hızlı giriş için seçilmiş üç güçlü senaryo.</Text>
+          <Text style={styles.sectionHint}>
+            Kütüphaneden hızlı giriş için seçilmiş güçlü senaryolar.
+          </Text>
         </View>
 
         <View style={styles.caseStack}>
           {spotlightCases.map((item) => (
-            <CaseCard key={item.id} item={item} onPress={() => router.push({ pathname: "/vaka/[slug]", params: { slug: item.slug } })} />
+            <CaseCard
+              key={item.id}
+              item={item}
+              isFavorite={currentUser?.favoriteCaseSlugs.includes(item.slug)}
+              isCompleted={attemptedSlugs.includes(item.slug)}
+              onToggleFavorite={() => toggleFavoriteCase(item.slug)}
+              onPress={() => router.push({ pathname: "/vaka/[slug]", params: { slug: item.slug } })}
+            />
           ))}
         </View>
 
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Uzmanlık alanları</Text>
-          <Text style={styles.sectionHint}>İki güçlü alanla başla, aynı motorla kontrollü şekilde büyüt.</Text>
+          <Text style={styles.sectionHint}>
+            Aynı simülasyon motoruyla farklı profesyonel baskı alanlarına kontrollü biçimde genişliyoruz.
+          </Text>
         </View>
 
         <View style={styles.professionGrid}>
@@ -100,60 +260,10 @@ export default function DashboardScreen() {
             <ProfessionCard
               key={profession.slug}
               profession={profession}
+              caseCount={scenarios.filter((item) => item.professionSlug === profession.slug).length}
               onPress={() => router.push({ pathname: "/alan/[slug]", params: { slug: profession.slug } })}
             />
           ))}
-        </View>
-
-        <View style={styles.libraryPanel}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>İçerik kütüphanesi mantığı</Text>
-            <Text style={styles.sectionHint}>Yeni eklenen ekran, içerik keşfini profil yerine merkeze alıyor.</Text>
-          </View>
-
-          <View style={styles.flowStep}>
-            <Text style={styles.flowIndex}>1</Text>
-            <View style={styles.flowCopy}>
-              <Text style={styles.flowTitle}>Alan filtresi</Text>
-              <Text style={styles.flowText}>Kullanıcı önce uzmanlığa göre kütüphaneyi daraltır.</Text>
-            </View>
-          </View>
-
-          <View style={styles.flowStep}>
-            <Text style={styles.flowIndex}>2</Text>
-            <View style={styles.flowCopy}>
-              <Text style={styles.flowTitle}>Zorluk ve arama</Text>
-              <Text style={styles.flowText}>Temel, orta ve ileri vakalar hızlıca ayrışır; başlık araması desteklenir.</Text>
-            </View>
-          </View>
-
-          <View style={styles.flowStep}>
-            <Text style={styles.flowIndex}>3</Text>
-            <View style={styles.flowCopy}>
-              <Text style={styles.flowTitle}>Karar akışına geçiş</Text>
-              <Text style={styles.flowText}>Seçilen vaka detay, brifing ve oturum ekranlarına kesintisiz bağlanır.</Text>
-            </View>
-          </View>
-        </View>
-
-        <View style={styles.feedbackPanel}>
-          <View style={styles.feedbackHeader}>
-            <Text style={styles.sectionTitle}>İçerik ilkeleri</Text>
-            <View style={styles.feedbackChip}>
-              <Text style={styles.feedbackChipText}>Profesyonel ton</Text>
-            </View>
-          </View>
-
-          <Text style={styles.feedbackDescription}>
-            Yeni içeriklerde amacımız, vakaları sadece çoğaltmak değil; her alan için gerçekçi baskı, iletişim riski ve
-            karar sonucunu daha belirgin hissettirmek.
-          </Text>
-
-          <View style={styles.feedbackList}>
-            <Text style={styles.feedbackItem}>Her vaka bir hedef, sürpriz kırılım ve ölçülecek kazanım seti taşır.</Text>
-            <Text style={styles.feedbackItem}>Açık yanıt bölümleri yalnızca yazdırmak için değil, muhakemeyi görünür kılmak için kullanılır.</Text>
-            <Text style={styles.feedbackItem}>Aynı senaryo motoru üzerinde farklı meslekler için kontrollü genişleme korunur.</Text>
-          </View>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -242,7 +352,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.surfaceRaised,
     borderRadius: 22,
     padding: 18,
-    gap: 14,
+    gap: 12,
   },
   heroPanelHeader: {
     flexDirection: "row",
@@ -275,20 +385,32 @@ const styles = StyleSheet.create({
     color: palette.accentDeep,
     textTransform: "uppercase",
   },
-  heroPanelRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
+  recommendedProfession: {
+    color: palette.accentDeep,
+    fontSize: 12,
+    fontWeight: "800",
+    textTransform: "uppercase",
   },
-  heroPanelText: {
-    flex: 1,
-    fontSize: 14,
-    lineHeight: 20,
+  recommendedTitle: {
+    color: palette.ink,
+    fontSize: 22,
+    lineHeight: 28,
+    fontWeight: "800",
+  },
+  recommendedText: {
     color: palette.inkSoft,
+    fontSize: 14,
+    lineHeight: 21,
   },
-  metricsRow: {
+  heroPanelMeta: {
     flexDirection: "row",
-    gap: 12,
+    gap: 10,
+    flexWrap: "wrap",
+  },
+  heroPanelMetaText: {
+    color: palette.muted,
+    fontSize: 12,
+    fontWeight: "700",
   },
   actionRow: {
     flexDirection: "row",
@@ -296,6 +418,102 @@ const styles = StyleSheet.create({
   },
   actionButton: {
     flex: 1,
+  },
+  metricsRow: {
+    flexDirection: "row",
+    gap: 12,
+  },
+  goalCard: {
+    borderRadius: 24,
+    backgroundColor: palette.surfaceRaised,
+    borderWidth: 1,
+    borderColor: palette.line,
+    padding: 18,
+    gap: 12,
+  },
+  goalHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 12,
+  },
+  goalLabel: {
+    color: palette.accentDeep,
+    fontSize: 12,
+    fontWeight: "800",
+    textTransform: "uppercase",
+  },
+  goalTitle: {
+    marginTop: 4,
+    color: palette.ink,
+    fontSize: 22,
+    fontWeight: "800",
+  },
+  goalActions: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  goalStepButton: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: palette.badge,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  goalStepPressed: {
+    opacity: 0.9,
+  },
+  goalText: {
+    color: palette.inkSoft,
+    fontSize: 14,
+    lineHeight: 21,
+  },
+  progressTrack: {
+    height: 10,
+    borderRadius: 999,
+    backgroundColor: palette.surface,
+    overflow: "hidden",
+  },
+  progressFill: {
+    height: "100%",
+    borderRadius: 999,
+    backgroundColor: palette.accent,
+  },
+  trackBanner: {
+    borderRadius: 24,
+    backgroundColor: palette.badge,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: palette.line,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 16,
+  },
+  trackBannerPressed: {
+    opacity: 0.95,
+  },
+  trackBannerCopy: {
+    flex: 1,
+    gap: 6,
+  },
+  trackBannerLabel: {
+    color: palette.accentDeep,
+    fontSize: 12,
+    fontWeight: "800",
+    textTransform: "uppercase",
+  },
+  trackBannerTitle: {
+    color: palette.ink,
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: "800",
+  },
+  trackBannerText: {
+    color: palette.inkSoft,
+    fontSize: 14,
+    lineHeight: 21,
   },
   sectionHeader: {
     gap: 4,
@@ -310,88 +528,62 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: palette.muted,
   },
-  professionGrid: {
-    gap: 12,
+  briefingCard: {
+    borderRadius: 24,
+    backgroundColor: palette.surfaceRaised,
+    borderWidth: 1,
+    borderColor: palette.line,
+    padding: 20,
+    gap: 10,
+  },
+  briefingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  briefingTitle: {
+    color: palette.ink,
+    fontSize: 16,
+    fontWeight: "800",
+  },
+  briefingText: {
+    color: palette.inkSoft,
+    fontSize: 14,
+    lineHeight: 21,
+  },
+  briefingDivider: {
+    height: 1,
+    backgroundColor: palette.line,
+    marginVertical: 2,
+  },
+  briefingRecommendation: {
+    color: palette.accentDeep,
+    fontSize: 13,
+    lineHeight: 20,
+    fontWeight: "800",
   },
   caseStack: {
     gap: 12,
   },
-  libraryPanel: {
-    borderRadius: 24,
+  emptyCard: {
+    borderRadius: 22,
     backgroundColor: palette.surfaceRaised,
     borderWidth: 1,
     borderColor: palette.line,
-    padding: 20,
-    gap: 14,
+    padding: 18,
+    gap: 8,
   },
-  flowStep: {
-    flexDirection: "row",
-    gap: 14,
-    alignItems: "flex-start",
-  },
-  flowIndex: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: palette.badge,
-    color: palette.accentDeep,
-    textAlign: "center",
-    textAlignVertical: "center",
-    fontSize: 13,
-    fontWeight: "800",
-    overflow: "hidden",
-    paddingTop: 5,
-  },
-  flowCopy: {
-    flex: 1,
-    gap: 4,
-  },
-  flowTitle: {
+  emptyTitle: {
     color: palette.ink,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "800",
   },
-  flowText: {
+  emptyText: {
     color: palette.muted,
     fontSize: 14,
     lineHeight: 20,
   },
-  feedbackPanel: {
-    borderRadius: 24,
-    backgroundColor: palette.surfaceRaised,
-    borderWidth: 1,
-    borderColor: palette.line,
-    padding: 20,
-    gap: 14,
-  },
-  feedbackHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+  professionGrid: {
     gap: 12,
-  },
-  feedbackChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 999,
-    backgroundColor: palette.badge,
-  },
-  feedbackChipText: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: palette.accentDeep,
-  },
-  feedbackDescription: {
-    fontSize: 14,
-    lineHeight: 21,
-    color: palette.inkSoft,
-  },
-  feedbackList: {
-    gap: 10,
-  },
-  feedbackItem: {
-    fontSize: 14,
-    lineHeight: 20,
-    color: palette.muted,
   },
 });

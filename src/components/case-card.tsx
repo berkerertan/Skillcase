@@ -1,4 +1,4 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { FeaturedCase } from "../data/mock";
@@ -7,16 +7,48 @@ import { palette } from "../theme/palette";
 type CaseCardProps = {
   item: FeaturedCase;
   onPress?: () => void;
+  isFavorite?: boolean;
+  isCompleted?: boolean;
+  onToggleFavorite?: () => void;
 };
 
-export function CaseCard({ item, onPress }: CaseCardProps) {
+export function CaseCard({
+  item,
+  onPress,
+  isFavorite,
+  isCompleted,
+  onToggleFavorite,
+}: CaseCardProps) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}>
       <View style={styles.topRow}>
         <Text style={styles.profession}>{item.profession}</Text>
-        <View style={styles.metaRow}>
-          <MaterialCommunityIcons name="clock-time-four-outline" size={15} color={palette.muted} />
-          <Text style={styles.metaText}>{item.duration}</Text>
+
+        <View style={styles.topActions}>
+          <View style={styles.metaRow}>
+            <MaterialCommunityIcons
+              name="clock-time-four-outline"
+              size={15}
+              color={palette.muted}
+            />
+            <Text style={styles.metaText}>{item.duration}</Text>
+          </View>
+
+          {onToggleFavorite ? (
+            <Pressable
+              onPress={(event) => {
+                event.stopPropagation();
+                onToggleFavorite();
+              }}
+              style={({ pressed }) => [styles.favoriteButton, pressed && styles.favoritePressed]}
+            >
+              <Feather
+                name={isFavorite ? "star" : "star"}
+                size={16}
+                color={isFavorite ? palette.accentDeep : palette.muted}
+              />
+            </Pressable>
+          ) : null}
         </View>
       </View>
 
@@ -34,8 +66,15 @@ export function CaseCard({ item, onPress }: CaseCardProps) {
       </View>
 
       <View style={styles.bottomRow}>
-        <View style={styles.levelBadge}>
-          <Text style={styles.levelText}>{item.difficulty}</Text>
+        <View style={styles.bottomLeft}>
+          <View style={styles.levelBadge}>
+            <Text style={styles.levelText}>{item.difficulty}</Text>
+          </View>
+          {isCompleted ? (
+            <View style={styles.completedBadge}>
+              <Text style={styles.completedText}>Tamamlandı</Text>
+            </View>
+          ) : null}
         </View>
         <MaterialCommunityIcons name="arrow-top-right" size={18} color={palette.accentDeep} />
       </View>
@@ -62,10 +101,16 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   profession: {
+    flex: 1,
     color: palette.accentDeep,
     fontSize: 12,
     fontWeight: "700",
     textTransform: "uppercase",
+  },
+  topActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
   },
   metaRow: {
     flexDirection: "row",
@@ -76,6 +121,17 @@ const styles = StyleSheet.create({
     color: palette.muted,
     fontSize: 12,
     fontWeight: "600",
+  },
+  favoriteButton: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: palette.surface,
+  },
+  favoritePressed: {
+    opacity: 0.86,
   },
   title: {
     color: palette.ink,
@@ -123,6 +179,12 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
   },
+  bottomLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    flexWrap: "wrap",
+  },
   levelBadge: {
     backgroundColor: palette.badge,
     borderRadius: 999,
@@ -133,5 +195,16 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "700",
     color: palette.accentDeep,
+  },
+  completedBadge: {
+    backgroundColor: "#ecfdf3",
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  completedText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#157347",
   },
 });

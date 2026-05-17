@@ -5,13 +5,16 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { BackButton } from "../../src/components/back-button";
 import { PrimaryButton } from "../../src/components/primary-button";
-import { getCaseBySlug } from "../../src/data/mock";
+import { buildRichCaseProblemNarrative } from "../../src/data/mock";
+import { useContentCatalog } from "../../src/store/content-store";
 import { palette } from "../../src/theme/palette";
 
 export default function SimulationBriefScreen() {
   const router = useRouter();
   const { slug } = useLocalSearchParams<{ slug: string }>();
+  const { getCaseBySlug } = useContentCatalog();
   const item = getCaseBySlug(slug);
+  const caseProblemNarrative = item ? buildRichCaseProblemNarrative(item) : [];
 
   if (!item) {
     return (
@@ -32,7 +35,22 @@ export default function SimulationBriefScreen() {
         <View style={styles.hero}>
           <Text style={styles.profession}>{item.profession}</Text>
           <Text style={styles.title}>{item.title}</Text>
-          <Text style={styles.summary}>{item.briefing}</Text>
+          <Text style={styles.summary}>
+            Bu oturum, yoğun bağlamlı bir vaka problemiyle başlar. İlk kararların sonucu bir sonraki sorunun
+            çerçevesini ve baskısını değiştirir.
+          </Text>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Vaka problemi</Text>
+          <View style={styles.problemList}>
+            {caseProblemNarrative.map((entry, index) => (
+              <View key={`${item.slug}-problem-${index}`} style={styles.problemRow}>
+                <Text style={styles.problemIndex}>{String(index + 1).padStart(2, "0")}</Text>
+                <Text style={styles.problemText}>{entry}</Text>
+              </View>
+            ))}
+          </View>
         </View>
 
         <View style={styles.statusRow}>
@@ -86,10 +104,7 @@ export default function SimulationBriefScreen() {
         </View>
 
         <View style={styles.ctaBlock}>
-          <PrimaryButton
-            label="Simülasyonu başlat"
-            onPress={() => router.push({ pathname: "/oturum/[slug]", params: { slug: item.slug } })}
-          />
+          <PrimaryButton label="Simülasyonu başlat" onPress={() => router.push({ pathname: "/oturum/[slug]", params: { slug: item.slug } })} />
           <PrimaryButton label="Panele dön" secondary onPress={() => router.replace("/panel")} />
         </View>
       </ScrollView>
@@ -98,142 +113,42 @@ export default function SimulationBriefScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: palette.canvas,
-  },
-  content: {
-    padding: 20,
-    gap: 18,
-    paddingBottom: 40,
-  },
-  hero: {
-    borderRadius: 24,
-    padding: 22,
-    backgroundColor: palette.surfaceRaised,
-    borderWidth: 1,
-    borderColor: palette.line,
-    gap: 10,
-  },
-  profession: {
-    color: palette.accentDeep,
-    fontSize: 12,
-    fontWeight: "800",
-    textTransform: "uppercase",
-  },
-  title: {
-    color: palette.ink,
-    fontSize: 30,
-    lineHeight: 36,
-    fontWeight: "800",
-  },
-  summary: {
-    color: palette.inkSoft,
-    fontSize: 15,
-    lineHeight: 22,
-  },
-  statusRow: {
+  safeArea: { flex: 1, backgroundColor: palette.canvas },
+  content: { padding: 20, gap: 18, paddingBottom: 40 },
+  hero: { borderRadius: 24, padding: 22, backgroundColor: palette.surfaceRaised, borderWidth: 1, borderColor: palette.line, gap: 10 },
+  profession: { color: palette.accentDeep, fontSize: 12, fontWeight: "800", textTransform: "uppercase" },
+  title: { color: palette.ink, fontSize: 30, lineHeight: 36, fontWeight: "800" },
+  summary: { color: palette.inkSoft, fontSize: 15, lineHeight: 22 },
+  statusRow: { flexDirection: "row", gap: 12 },
+  statusCard: { flex: 1, minHeight: 92, backgroundColor: palette.surface, borderRadius: 18, padding: 14, justifyContent: "space-between" },
+  statusLabel: { color: palette.muted, fontSize: 12, fontWeight: "700" },
+  statusValue: { color: palette.ink, fontSize: 16, fontWeight: "800" },
+  section: { gap: 10 },
+  sectionTitle: { color: palette.ink, fontSize: 20, fontWeight: "800" },
+  problemList: { gap: 10 },
+  problemRow: {
     flexDirection: "row",
     gap: 12,
-  },
-  statusCard: {
-    flex: 1,
-    minHeight: 92,
-    backgroundColor: palette.surface,
-    borderRadius: 18,
-    padding: 14,
-    justifyContent: "space-between",
-  },
-  statusLabel: {
-    color: palette.muted,
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  statusValue: {
-    color: palette.ink,
-    fontSize: 16,
-    fontWeight: "800",
-  },
-  section: {
-    gap: 10,
-  },
-  sectionTitle: {
-    color: palette.ink,
-    fontSize: 20,
-    fontWeight: "800",
-  },
-  listBlock: {
-    gap: 10,
-  },
-  stepRow: {
-    flexDirection: "row",
-    gap: 12,
-    alignItems: "center",
-    backgroundColor: palette.surfaceRaised,
-    borderWidth: 1,
-    borderColor: palette.line,
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-  },
-  stepIndex: {
-    color: palette.accentDeep,
-    fontSize: 13,
-    fontWeight: "800",
-  },
-  stepText: {
-    flex: 1,
-    color: palette.inkSoft,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  metricList: {
-    gap: 10,
-  },
-  metricChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    backgroundColor: palette.badge,
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-  },
-  metricText: {
-    color: palette.inkSoft,
-    fontSize: 14,
-    fontWeight: "700",
-  },
-  infoCard: {
-    flexDirection: "row",
     alignItems: "flex-start",
-    gap: 12,
     backgroundColor: palette.surfaceRaised,
-    borderRadius: 18,
     borderWidth: 1,
     borderColor: palette.line,
-    padding: 16,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
   },
-  infoText: {
-    flex: 1,
-    color: palette.muted,
-    fontSize: 14,
-    lineHeight: 21,
-  },
-  ctaBlock: {
-    gap: 12,
-    paddingTop: 4,
-  },
-  emptyState: {
-    flex: 1,
-    padding: 24,
-    justifyContent: "center",
-    gap: 16,
-  },
-  emptyTitle: {
-    color: palette.ink,
-    fontSize: 22,
-    fontWeight: "800",
-    textAlign: "center",
-  },
+  problemIndex: { color: palette.accentDeep, fontSize: 13, fontWeight: "800", marginTop: 1 },
+  problemText: { flex: 1, color: palette.inkSoft, fontSize: 14, lineHeight: 21 },
+  listBlock: { gap: 10 },
+  stepRow: { flexDirection: "row", gap: 12, alignItems: "center", backgroundColor: palette.surfaceRaised, borderWidth: 1, borderColor: palette.line, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 14 },
+  stepIndex: { color: palette.accentDeep, fontSize: 13, fontWeight: "800" },
+  stepText: { flex: 1, color: palette.inkSoft, fontSize: 14, lineHeight: 20 },
+  metricList: { gap: 10 },
+  metricChip: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: palette.badge, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 14 },
+  metricText: { color: palette.inkSoft, fontSize: 14, fontWeight: "700" },
+  infoCard: { flexDirection: "row", alignItems: "flex-start", gap: 12, backgroundColor: palette.surfaceRaised, borderRadius: 18, borderWidth: 1, borderColor: palette.line, padding: 16 },
+  infoText: { flex: 1, color: palette.muted, fontSize: 14, lineHeight: 21 },
+  ctaBlock: { gap: 12, paddingTop: 4 },
+  emptyState: { flex: 1, padding: 24, justifyContent: "center", gap: 16 },
+  emptyTitle: { color: palette.ink, fontSize: 22, fontWeight: "800", textAlign: "center" },
 });

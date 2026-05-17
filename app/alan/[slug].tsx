@@ -6,13 +6,15 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { BackButton } from "../../src/components/back-button";
 import { CaseCard } from "../../src/components/case-card";
 import { PrimaryButton } from "../../src/components/primary-button";
-import { getCasesByProfession, getProfessionBySlug } from "../../src/data/mock";
+import { getProfessionBySlug } from "../../src/data/mock";
+import { useContentCatalog } from "../../src/store/content-store";
 import { palette } from "../../src/theme/palette";
 
 export default function ProfessionScreen() {
   const router = useRouter();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const profession = getProfessionBySlug(slug);
+  const { getCasesByProfession } = useContentCatalog();
 
   if (!profession) {
     return (
@@ -84,135 +86,29 @@ export default function ProfessionScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: palette.canvas,
-  },
-  content: {
-    padding: 20,
-    gap: 20,
-    paddingBottom: 40,
-  },
-  headerRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: 12,
-  },
-  headerActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  libraryButton: {
-    width: 118,
-  },
-  statusBadge: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: palette.badge,
-  },
-  statusText: {
-    color: palette.accentDeep,
-    fontSize: 12,
-    fontWeight: "800",
-  },
-  hero: {
-    backgroundColor: palette.surfaceRaised,
-    borderWidth: 1,
-    borderColor: palette.line,
-    borderRadius: 24,
-    padding: 22,
-    gap: 10,
-  },
-  heroTitle: {
-    color: palette.ink,
-    fontSize: 30,
-    fontWeight: "800",
-  },
-  heroSubtitle: {
-    color: palette.inkSoft,
-    fontSize: 15,
-    lineHeight: 22,
-  },
-  heroGoal: {
-    color: palette.muted,
-    fontSize: 14,
-    lineHeight: 21,
-  },
-  metricBand: {
-    flexDirection: "row",
-    gap: 12,
-  },
-  metricCard: {
-    flex: 1,
-    minHeight: 104,
-    backgroundColor: palette.surface,
-    borderRadius: 20,
-    padding: 16,
-    justifyContent: "space-between",
-  },
-  metricLabel: {
-    color: palette.muted,
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  metricValue: {
-    color: palette.ink,
-    fontSize: 30,
-    fontWeight: "800",
-  },
-  metricText: {
-    color: palette.accentDeep,
-    fontSize: 14,
-    fontWeight: "700",
-  },
-  section: {
-    gap: 10,
-  },
-  sectionTitle: {
-    color: palette.ink,
-    fontSize: 20,
-    fontWeight: "800",
-  },
-  sectionHint: {
-    color: palette.muted,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  skillList: {
-    gap: 10,
-  },
-  skillChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    backgroundColor: palette.surfaceRaised,
-    borderWidth: 1,
-    borderColor: palette.line,
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-  },
-  skillText: {
-    color: palette.inkSoft,
-    fontSize: 14,
-    fontWeight: "700",
-  },
-  caseList: {
-    gap: 12,
-  },
-  emptyState: {
-    flex: 1,
-    padding: 24,
-    justifyContent: "center",
-    gap: 16,
-  },
-  emptyTitle: {
-    color: palette.ink,
-    fontSize: 22,
-    fontWeight: "800",
-    textAlign: "center",
-  },
+  safeArea: { flex: 1, backgroundColor: palette.canvas },
+  content: { padding: 20, gap: 20, paddingBottom: 40 },
+  headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 },
+  headerActions: { flexDirection: "row", alignItems: "center", gap: 10 },
+  libraryButton: { width: 118 },
+  statusBadge: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: palette.badge },
+  statusText: { color: palette.accentDeep, fontSize: 12, fontWeight: "800" },
+  hero: { backgroundColor: palette.surfaceRaised, borderWidth: 1, borderColor: palette.line, borderRadius: 24, padding: 22, gap: 10 },
+  heroTitle: { color: palette.ink, fontSize: 30, fontWeight: "800" },
+  heroSubtitle: { color: palette.inkSoft, fontSize: 15, lineHeight: 22 },
+  heroGoal: { color: palette.muted, fontSize: 14, lineHeight: 21 },
+  metricBand: { flexDirection: "row", gap: 12 },
+  metricCard: { flex: 1, minHeight: 104, backgroundColor: palette.surface, borderRadius: 20, padding: 16, justifyContent: "space-between" },
+  metricLabel: { color: palette.muted, fontSize: 12, fontWeight: "700" },
+  metricValue: { color: palette.ink, fontSize: 30, fontWeight: "800" },
+  metricText: { color: palette.accentDeep, fontSize: 14, fontWeight: "700" },
+  section: { gap: 10 },
+  sectionTitle: { color: palette.ink, fontSize: 20, fontWeight: "800" },
+  sectionHint: { color: palette.muted, fontSize: 14, lineHeight: 20 },
+  skillList: { gap: 10 },
+  skillChip: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: palette.surfaceRaised, borderWidth: 1, borderColor: palette.line, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 14 },
+  skillText: { color: palette.inkSoft, fontSize: 14, fontWeight: "700" },
+  caseList: { gap: 12 },
+  emptyState: { flex: 1, padding: 24, justifyContent: "center", gap: 16 },
+  emptyTitle: { color: palette.ink, fontSize: 22, fontWeight: "800", textAlign: "center" },
 });

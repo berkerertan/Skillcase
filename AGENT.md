@@ -13,7 +13,7 @@ Urun, MedCase benzeri vaka simulasyon mantigindan ilham alir ancak saglik alaniy
 - Database: PostgreSQL
 - Auth: Supabase Auth
 - Storage: Supabase Storage
-- AI: backend-mediated AI service only
+- AI: Supabase Edge Functions or backend-mediated AI service only
 
 ## Temel Akis
 `profession selection -> case list -> case start -> decisions -> AI-assisted open responses -> score -> feedback -> progress`
@@ -35,6 +35,7 @@ MVP coklu alan mimarisiyle cikmali, ancak ilk asamada yalnizca 2 alan derin icer
 - Mobil uygulama bir YZ saglayicisina dogrudan baglanmamali.
 - Gizli prompt veya API anahtarlari mobil uygulama icine konmamali.
 - YZ ana karar verici degil, destek katmani olmali.
+- MVP backend tercihi Supabase + Edge Functions olmali; ayri backend servisi ancak net ihtiyac dogarsa eklenmeli.
 - Deterministik kurallar temel senaryo akisina ve puanlamaya yon vermeli.
 - YZ karakter yanitlari uretebilir, acik yanitlari analiz edebilir ve final geri bildirimini kisisellestirebilir.
 - Arayuz profesyonel, sakin, hizli, okunabilir ve guven veren bir his tasimali.
@@ -52,3 +53,9 @@ MVP coklu alan mimarisiyle cikmali, ancak ilk asamada yalnizca 2 alan derin icer
 - Alana ozel kurallari, genel senaryo motoru mantigindan ayri tut.
 - Yeni uzmanlik alani destegini yeniden yazimla degil, icerik ve konfigurasyon genislemesiyle ekle.
 - Buyuk implementasyonlardan once tam urun ve mimari plani icin `PLAN.md` dosyasini oku.
+- Kisa vadede oncelik: haftalik hedef, favoriler, tamamlanan vakalar, ogrenme yolu ve Supabase oturum senkronu.
+- Editoryel akis varsayimi: admin tarafinda `taslak -> yayina hazir -> yerelde yayinlandi -> canli` durumlari korunmali.
+- Supabase'e vaka yazma islemleri yalnizca admin rolune sahip kullanicilar icin dusunulmeli.
+- Canli katalog okuma katmani `published_scenarios` view uzerinden ilerlemeli.
+- Oturum kayitlari `scenario_attempts` ve `attempt_steps` tablolarina versiyon bagli sekilde yazilmali.
+- Vaka yayin mantigi `scenarios.current_version_id` uzerinden calismali.
